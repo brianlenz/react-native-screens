@@ -49,7 +49,10 @@ namespace react = facebook::react;
     if (previousProviderView != nil) {
       [NSNotificationCenter.defaultCenter removeObserver:self name:RNSSafeAreaDidChange object:previousProviderView];
     }
-    if (_providerView != nil) {
+    // #5473 REPRO ONLY: simulate the provider's single RNSSafeAreaDidChange
+    // notification being missed. With this, the view keeps the zero insets it
+    // read in didMoveToWindow and never recovers.
+    if (NO && _providerView != nil) {
       [NSNotificationCenter.defaultCenter addObserver:self
                                              selector:@selector(safeAreaProviderInsetsDidChange:)
                                                  name:RNSSafeAreaDidChange
