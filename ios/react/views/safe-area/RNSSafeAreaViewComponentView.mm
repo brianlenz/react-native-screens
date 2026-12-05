@@ -78,6 +78,34 @@ namespace react = facebook::react;
   [self updateStateIfNeeded];
 }
 
+// didMoveToWindow can run before the provider has been laid out (reading
+// zero insets), after which recovery depends solely on the provider's
+// RNSSafeAreaDidChange notification. Re-validate on every layout pass, as
+// react-native-safe-area-context does, so a missed notification or a dropped
+// state commit self-corrects instead of leaving stale insets on screen.
+- (void)layoutSubviews
+{
+  [super layoutSubviews];
+  [self updateStateIfNeeded];
+}
+
+- (BOOL)isCommittedStateEqualToInsets:(UIEdgeInsets)insets
+{
+  if (!_state) {
+    return YES;
+  }
+
+  // The committed state stores floats, so compare with a tolerance to
+  // avoid re-committing forever over float/CGFloat rounding differences.
+  const auto &committed = _state->getData().insets;
+  const BOOL isRTL = _layoutMetrics.layoutDirection == facebook::react::LayoutDirection::RightToLeft;
+  const CGFloat startInset = isRTL ? insets.right : insets.left;
+  const CGFloat endInset = isRTL ? insets.left : insets.right;
+  const CGFloat threshold = 0.01;
+  return fabs(committed.top - insets.top) < threshold && fabs(committed.bottom - insets.bottom) < threshold &&
+      fabs(committed.start - startInset) < threshold && fabs(committed.end - endInset) < threshold;
+}
+
 - (void)updateStateIfNeeded
 {
   if (_providerView == nil) {
@@ -86,7 +114,8 @@ namespace react = facebook::react;
 
   UIEdgeInsets safeAreaInsets = _providerView.providerSafeAreaInsets;
 
-  if (UIEdgeInsetsEqualToEdgeInsets(safeAreaInsets, _currentSafeAreaInsets)) {
+  if (UIEdgeInsetsEqualToEdgeInsets(safeAreaInsets, _currentSafeAreaInsets) &&
+      [self isCommittedStateEqualToInsets:safeAreaInsets]) {
     return;
   }
 
