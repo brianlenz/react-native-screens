@@ -1,7 +1,8 @@
 import React from 'react';
 import { enableFreeze } from 'react-native-screens';
 
-import Example from './Example';
+// import Example from './Example';
+import { Test5473 as Example } from './src/tests/issue-tests';
 
 // import { TestTabsSimpleNav as Example } from './src/tests/single-feature-tests';
 // import { TestTabsInStackStableEnterTransition as Example } from './src/tests/component-integration-tests';
